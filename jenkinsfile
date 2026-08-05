@@ -1,0 +1,73 @@
+pipeline {
+    agent any
+
+    environment {
+        VENV_DIR = ".venv"
+    }
+
+    stages {
+
+        stage('Checkout Code') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Setup Python Virtual Environment') {
+            steps {
+                bat '''
+                    python -m venv %VENV_DIR%
+                    call %VENV_DIR%\\Scripts\\activate
+                    python -m pip install --upgrade pip
+                    pip install -r requirements.txt
+                '''
+            }
+        }
+
+        stage('Run pytest indee Tests') {
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                    bat '''
+                        chcp 65001
+                        call %VENV_DIR%\\Scripts\\activate
+                        if exist reports\\allure-results rmdir /S /Q reports\\allure-results
+                        mkdir reports\\allure-results
+                        pytest -v
+                    '''
+                }
+            }
+        }
+
+        stage('Archive Allure Results') {
+            steps {
+                archiveArtifacts artifacts: 'reports/allure-results/**', allowEmptyArchive: true
+            }
+        }
+
+        stage('Archive Screenshots') {
+            steps {
+                archiveArtifacts artifacts: 'reports/screenshots/**', allowEmptyArchive: true
+            }
+        }
+    }
+
+    post {
+
+        always {
+            allure(
+                includeProperties: false,
+                commandline: 'Allure',
+                results: [[path: 'reports/allure-results']]
+            )
+            echo 'Pipeline execution completed.'
+        }
+
+        success {
+            echo 'Build completed successfully.'
+        }
+
+        failure {
+            echo 'Build failed.'
+        }
+    }
+}

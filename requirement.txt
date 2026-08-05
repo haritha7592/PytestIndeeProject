@@ -4,3 +4,4 @@ requests~=2.32.4
 pandas~=2.3.0
 pytest-html
 webdriver-manager~=4.0.2
+allure-pytest~=2.15.0

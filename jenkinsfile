@@ -32,7 +32,7 @@ pipeline {
                         call %VENV_DIR%\\Scripts\\activate
                         if exist reports\\allure-results rmdir /S /Q reports\\allure-results
                         mkdir reports\\allure-results
-                        pytest -v
+                        pytest -v --alluredir=reports\allure-results
                     '''
                 }
             }
